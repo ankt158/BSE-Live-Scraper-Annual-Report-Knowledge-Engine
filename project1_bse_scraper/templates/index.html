@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSE India — Top Gainers (Equity)</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --surface: #ffffff;
+      --surface-alt: #faf9f6;
+      --ink: #161a1d;
+      --muted: #5e6670;
+      --rule: #e2dfd7;
+      --rule-strong: #c9c4b8;
+      --accent: #124e3f;
+      --accent-hover: #0d3b2f;
+      --accent-soft: #eaf3ef;
+      --gain: #126b44;
+      --gain-bg: #edf7f1;
+      --warn-bg: #fdf6e2;
+      --warn-border: #e5ca7e;
+      --err-bg: #fbecec;
+      --err-border: #dfa0a0;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+    }
+
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .byline {
+      text-align: right;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .byline strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-value.mono {
+      font-family: var(--mono);
+      font-size: 0.94rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      width: 260px;
+      max-width: 100%;
+      padding: 8px 34px 8px 11px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 5px;
+      background: var(--surface);
+      font-size: 0.88rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(18, 78, 63, 0.12);
+    }
+
+    .kbd-hint {
+      position: absolute;
+      right: 9px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 1px 5px;
+      pointer-events: none;
+    }
+
+    .band-group {
+      display: inline-flex;
+      border: 1px solid var(--rule-strong);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .band-btn {
+      border: 0;
+      border-right: 1px solid var(--rule);
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .band-btn:last-child { border-right: 0; }
+
+    .band-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--rule-strong);
+    }
+
+    .btn-secondary:hover { background: var(--surface-alt); }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .banner {
+      padding: 11px 14px;
+      border-radius: 5px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .banner.warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
+    .banner.error { background: var(--err-bg); border: 1px solid var(--err-border); }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--rule);
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    th.sortable {
+      cursor: pointer;
+    }
+
+    th.sortable:hover {
+      color: var(--ink);
+    }
+
+    th.sort-asc::after { content: " ↑"; color: var(--accent); }
+    th.sort-desc::after { content: " ↓"; color: var(--accent); }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    td.code-cell {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    td.company-cell {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .pct-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--gain-bg);
+      color: var(--gain);
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #fcfcfa;
+    }
+
+    tbody tr:hover {
+      background: var(--accent-soft);
+    }
+
+    .table-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border-top: 1px solid var(--rule);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gain);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .status-dot.stale { background: #c58a19; }
+
+    .site-foot {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .site-foot a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .site-foot a:hover { text-decoration: underline; }
+
+    @media (max-width: 680px) {
+      .byline { text-align: left; }
+      .search-box input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">Bombay Stock Exchange · Equity Market Watch</div>
+        <h1>BSE India Live Top Gainers</h1>
+      </div>
+      <div class="byline">
+        <div>Prepared by <strong>Ankit Singh</strong></div>
+        <div id="sourceStatus">
+          {% if data %}
+            <span class="status-dot {% if data.stale %}stale{% endif %}"></span>
+            <span id="updatedAt">{{ data.scraped_at_ist }}</span>
+            {% if data.stale %}· Stale Cache{% elif data.from_cache %}· Cached{% else %}· Live{% endif %}
+          {% else %}
+            Awaiting market snapshot
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <div id="bannerSlot">
+      {% if error_message %}
+        <div class="banner error">{{ error_message }}</div>
+      {% endif %}
+      {% if data and data.notice %}
+        <div class="banner warn">{{ data.notice }}</div>
+      {% endif %}
+    </div>
+
+    <section class="summary-strip">
+      <div class="metric">
+        <div class="metric-label">Visible Gainers</div>
+        <div class="metric-value mono" id="metricVisible">
+          {% if data %}{{ data.records | length }} / {{ data.records | length }}{% else %}0{% endif %}
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Session Leader</div>
+        <div class="metric-value" id="metricLeader">
+          {% if data and data.records %}{{ data.records[0].company_name }}{% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Peak Gain</div>
+        <div class="metric-value mono" id="metricPeak">
+          {% if data and data.records %}{{ data.records[0].pct_change }} @ ₹{{ data.records[0].ltp }}{% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Feed Mode</div>
+        <div class="metric-value" id="metricMode">
+          {% if data %}{% if data.stale %}Stale Snapshot{% elif data.from_cache %}TTL Cached{% else %}Live Browser Scrape{% endif %}{% else %}Unavailable{% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div class="search-box">
+            <input id="filterInput" type="search" placeholder="Filter code, symbol, or company..." autocomplete="off" />
+            <span class="kbd-hint">/</span>
+          </div>
+          <div class="band-group" role="group" aria-label="Filter by percentage gain">
+            <button type="button" class="band-btn active" data-band="all">All</button>
+            <button type="button" class="band-btn" data-band="10plus">≥ 10%</button>
+            <button type="button" class="band-btn" data-band="5to10">5–10%</button>
+            <button type="button" class="band-btn" data-band="under5">&lt; 5%</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" id="exportCsvBtn" class="btn btn-secondary">Export CSV</button>
+          <a id="refreshBtn" class="btn btn-primary" href="/?refresh=true">Refresh Live Data</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="gainersTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-key="security_code" data-type="text">Security Code / Symbol</th>
+              <th class="sortable" data-key="company_name" data-type="text">Company Name</th>
+              <th class="num sortable" data-key="ltp" data-type="num">Current Price (LTP)</th>
+              <th class="num sortable sort-desc" data-key="pct_change" data-type="num">Percentage Change</th>
+            </tr>
+          </thead>
+          <tbody id="gainersBody">
+            {% if data and data.records %}
+              {% for row in data.records %}
+                <tr data-code="{{ row.security_code }}" data-name="{{ row.company_name }}" data-ltp="{{ row.ltp }}" data-pct="{{ row.pct_change }}">
+                  <td class="code-cell">{{ row.security_code }}</td>
+                  <td class="company-cell">{{ row.company_name }}</td>
+                  <td class="num">{{ row.ltp }}</td>
+                  <td class="num"><span class="pct-pill">{{ row.pct_change }}</span></td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" style="color: var(--muted); text-align: center; padding: 24px;">
+                  No records available to display.
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        <span id="rowStatus">Click any column header to sort · Press / to search</span>
+        <span>JSON API: <code>/api/gainers</code></span>
+      </div>
+    </section>
+
+    <footer class="site-foot">
+      <span>Source: <a href="{{ data.source_url if data else 'https://www.bseindia.com/markets/equity/EQReports/mktwatchR.html?filter=gainer*all$all$' }}" target="_blank" rel="noopener">BSE India Equity Market Watch</a></span>
+      <span>Ankit Singh · BSE Live Scraper</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const filterInput = document.getElementById("filterInput");
+      const tbody = document.getElementById("gainersBody");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const exportCsvBtn = document.getElementById("exportCsvBtn");
+      const bandButtons = Array.from(document.querySelectorAll(".band-btn"));
+      const sortableHeaders = Array.from(document.querySelectorAll("th.sortable"));
+
+      let activeBand = "all";
+      let sortKey = "pct_change";
+      let sortDir = "desc";
+
+      let rowsData = Array.from(tbody.querySelectorAll("tr[data-code]")).map((tr) => ({
+        security_code: tr.dataset.code || "",
+        company_name: tr.dataset.name || "",
+        ltp: tr.dataset.ltp || "",
+        pct_change: tr.dataset.pct || "",
+      }));
+
+      function parseNum(value) {
+        const cleaned = String(value || "").replace(/[,%+₹\s]/g, "");
+        const n = Number.parseFloat(cleaned);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function matchesBand(pctVal) {
+        if (activeBand === "10plus") return pctVal >= 10;
+        if (activeBand === "5to10") return pctVal >= 5 && pctVal < 10;
+        if (activeBand === "under5") return pctVal < 5;
+        return true;
+      }
+
+      function getFilteredSortedRows() {
+        const query = (filterInput.value || "").trim().toLowerCase();
+        const filtered = rowsData.filter((r) => {
+          const matchesQuery =
+            !query ||
+            r.security_code.toLowerCase().includes(query) ||
+            r.company_name.toLowerCase().includes(query);
+          return matchesQuery && matchesBand(parseNum(r.pct_change));
+        });
+
+        filtered.sort((a, b) => {
+          const isNumeric = sortKey === "ltp" || sortKey === "pct_change";
+          let cmp = 0;
+          if (isNumeric) {
+            cmp = parseNum(a[sortKey]) - parseNum(b[sortKey]);
+          } else {
+            cmp = a[sortKey].localeCompare(b[sortKey], "en", { sensitivity: "base" });
+          }
+          return sortDir === "asc" ? cmp : -cmp;
+        });
+
+        return filtered;
+      }
+
+      function renderTable() {
+        const visible = getFilteredSortedRows();
+        const total = rowsData.length;
+        document.getElementById("metricVisible").textContent = `${visible.length} / ${total}`;
+
+        if (!visible.length) {
+          tbody.innerHTML =
+            '<tr><td colspan="4" style="color: var(--muted); text-align: center; padding: 24px;">No matching companies for the current filter.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = visible
+          .map(
+            (r) => `
+            <tr>
+              <td class="code-cell">${escapeHtml(r.security_code)}</td>
+              <td class="company-cell">${escapeHtml(r.company_name)}</td>
+              <td class="num">${escapeHtml(r.ltp)}</td>
+              <td class="num"><span class="pct-pill">${escapeHtml(r.pct_change)}</span></td>
+            </tr>`
+          )
+          .join("");
+      }
+
+      function updateSummary(payload) {
+        const list = payload.records || [];
+        const leader = list[0];
+        document.getElementById("metricLeader").textContent = leader ? leader.company_name : "—";
+        document.getElementById("metricPeak").textContent = leader
+          ? `${leader.pct_change} @ ₹${leader.ltp}`
+          : "—";
+        document.getElementById("metricMode").textContent = payload.stale
+          ? "Stale Snapshot"
+          : payload.from_cache
+            ? "TTL Cached"
+            : "Live Browser Scrape";
+
+        const statusEl = document.getElementById("sourceStatus");
+        const modeLabel = payload.stale ? "Stale Cache" : payload.from_cache ? "Cached" : "Live";
+        statusEl.innerHTML = `<span class="status-dot ${payload.stale ? "stale" : ""}"></span><span id="updatedAt">${escapeHtml(payload.scraped_at_ist)}</span> · ${modeLabel}`;
+
+        const bannerSlot = document.getElementById("bannerSlot");
+        bannerSlot.innerHTML = payload.notice
+          ? `<div class="banner warn">${escapeHtml(payload.notice)}</div>`
+          : "";
+      }
+
+      filterInput.addEventListener("input", renderTable);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "/" && document.activeElement !== filterInput) {
+          event.preventDefault();
+          filterInput.focus();
+        }
+      });
+
+      bandButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          bandButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeBand = btn.dataset.band || "all";
+          renderTable();
+        });
+      });
+
+      sortableHeaders.forEach((th) => {
+        th.addEventListener("click", () => {
+          const key = th.dataset.key;
+          if (!key) return;
+          if (sortKey === key) {
+            sortDir = sortDir === "asc" ? "desc" : "asc";
+          } else {
+            sortKey = key;
+            sortDir = th.dataset.type === "num" ? "desc" : "asc";
+          }
+          sortableHeaders.forEach((h) => h.classList.remove("sort-asc", "sort-desc"));
+          th.classList.add(sortDir === "asc" ? "sort-asc" : "sort-desc");
+          renderTable();
+        });
+      });
+
+      exportCsvBtn.addEventListener("click", () => {
+        const visible = getFilteredSortedRows();
+        const csvLines = [["Security Code / Symbol", "Company Name", "LTP", "Percentage Change"]];
+        visible.forEach((r) => {
+          csvLines.push(
+            [r.security_code, r.company_name, r.ltp, r.pct_change].map(
+              (cell) => `"${String(cell).replace(/"/g, '""')}"`
+            )
+          );
+        });
+        const blob = new Blob([csvLines.map((l) => l.join(",")).join("\n")], {
+          type: "text/csv;charset=utf-8;",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "bse_top_gainers.csv";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      refreshBtn.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const originalText = refreshBtn.textContent;
+        refreshBtn.textContent = "Scraping BSE...";
+        refreshBtn.style.pointerEvents = "none";
+        refreshBtn.style.opacity = "0.7";
+
+        try {
+          const resp = await fetch("/api/gainers?refresh=true");
+          const payload = await resp.json();
+          if (!resp.ok) {
+            throw new Error(payload.error || "Live refresh failed");
+          }
+          rowsData = payload.records || [];
+          updateSummary(payload);
+          renderTable();
+        } catch (err) {
+          document.getElementById("bannerSlot").innerHTML =
+            `<div class="banner error">${escapeHtml(err.message || "Unable to fetch live BSE data.")}</div>`;
+        } finally {
+          refreshBtn.textContent = originalText;
+          refreshBtn.style.pointerEvents = "";
+          refreshBtn.style.opacity = "";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
