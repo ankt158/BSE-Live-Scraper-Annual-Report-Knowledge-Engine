@@ -69,3 +69,12 @@ class QAEngineTests(unittest.TestCase):
                                     "excerpt": "|Revenue|100|-20|"}])
         self.assertEqual(answer(data).answer, "Revenue was 100.")
 
+    def test_uncited_or_wrong_sign_figures_abstain(self):
+        for claim in ("Revenue was 999.", "Revenue was 20."):
+            with self.subTest(claim=claim):
+                self.assertEqual(answer(response(answer=claim)).answer, NOT_FOUND_MESSAGE)
+
+    def test_exact_signed_figure_is_accepted(self):
+        self.assertEqual(answer(response(answer="Cited figure was -20.")).answer,
+                         "Cited figure was -20.")
+

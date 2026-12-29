@@ -85,7 +85,7 @@ def _tokenize(text: str) -> list[str]:
 
 def _numeric_tokens(text: str) -> set[str]:
     normalized_nums = re.sub(r"(?<=\d),(?=\d)", "", text)
-    return set(re.findall(r"\d+(?:\.\d+)?", normalized_nums))
+    return set(re.findall(r"[+-]?\d+(?:\.\d+)?", normalized_nums))
 
 
 class BM25ChunkRetriever:
@@ -299,7 +299,8 @@ class AnnualReportQAEngine:
                     )
 
         # Enforce strict audit trail: refuse if no citation can be verified in context
-        if not verified_citations:
+        cited_figures = set().union(*(_numeric_tokens(c.excerpt) for c in verified_citations))
+        if not verified_citations or not _numeric_tokens(answer).issubset(cited_figures):
             return QAResponse(
                 question=question,
                 answer=NOT_FOUND_MESSAGE,
