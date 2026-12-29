@@ -57,3 +57,15 @@ class QAEngineTests(unittest.TestCase):
                                             "excerpt": "| Revenue | 100 | -20 |"}])
                 self.assertEqual(answer(data).answer, NOT_FOUND_MESSAGE)
 
+    def test_reordered_or_invented_quote_abstains(self):
+        for excerpt in ("| Revenue | -20 | 100 |", "| Revenue | 100 | 20 |"):
+            with self.subTest(excerpt=excerpt):
+                data = response(citations=[{"page_number": 4, "section": CHUNK.section,
+                                            "excerpt": excerpt}])
+                self.assertEqual(answer(data).answer, NOT_FOUND_MESSAGE)
+
+    def test_markdown_pipe_spacing_is_accepted(self):
+        data = response(citations=[{"page_number": 4, "section": CHUNK.section,
+                                    "excerpt": "|Revenue|100|-20|"}])
+        self.assertEqual(answer(data).answer, "Revenue was 100.")
+

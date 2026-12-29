@@ -198,23 +198,14 @@ def _verify_excerpt_in_chunks(
     if not page_chunks:
         return False
 
-    excerpt_nums = _numeric_tokens(excerpt)
-
+    # Ignore formatting-only whitespace around Markdown separators. Do not
+    # accept bags of overlapping words: order and signs carry financial meaning.
+    compact_excerpt = re.sub(r"\s*\|\s*", "|", norm_excerpt)
     for chunk in page_chunks:
         norm_chunk = _normalize_for_match(chunk.content)
-        if norm_excerpt in norm_chunk:
+        compact_chunk = re.sub(r"\s*\|\s*", "|", norm_chunk)
+        if compact_excerpt in compact_chunk:
             return True
-
-        # Allow minor whitespace/pipe variations in table excerpts, while keeping all figures exact
-        if excerpt_nums and not excerpt_nums.issubset(_numeric_tokens(chunk.content)):
-            continue
-        excerpt_tokens = set(_tokenize(excerpt))
-        if excerpt_tokens:
-            chunk_tokens = set(_tokenize(chunk.content))
-            overlap = len(excerpt_tokens & chunk_tokens) / len(excerpt_tokens)
-            if overlap >= 0.8:
-                return True
-
     return False
 
 
