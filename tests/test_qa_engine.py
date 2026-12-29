@@ -49,3 +49,11 @@ class QAEngineTests(unittest.TestCase):
             with self.subTest(data=data):
                 self.assertEqual(answer(data).answer, NOT_FOUND_MESSAGE)
 
+    def test_wrong_section_or_noninteger_page_abstains(self):
+        for page, section in ((4.0, CHUNK.section), ("4", CHUNK.section),
+                              (True, CHUNK.section), (4, "Invented section")):
+            with self.subTest(page=page, section=section):
+                data = response(citations=[{"page_number": page, "section": section,
+                                            "excerpt": "| Revenue | 100 | -20 |"}])
+                self.assertEqual(answer(data).answer, NOT_FOUND_MESSAGE)
+

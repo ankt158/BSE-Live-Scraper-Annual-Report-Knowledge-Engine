@@ -276,20 +276,27 @@ class AnnualReportQAEngine:
             for item in raw_citations:
                 if not isinstance(item, dict):
                     continue
-                try:
-                    page_num = int(item.get("page_number"))
-                except (TypeError, ValueError):
+                page_num = item.get("page_number")
+                if type(page_num) is not int or page_num < 1:
                     continue
 
                 if page_num not in retrieved_pages:
                     continue
 
-                excerpt = str(item.get("excerpt", "")).strip()
-                section = str(item.get("section", "")).strip() or "Unknown Section"
-                if not excerpt:
+                raw_excerpt = item.get("excerpt")
+                raw_section = item.get("section")
+                if not isinstance(raw_excerpt, str) or not isinstance(raw_section, str):
                     continue
-
-                is_verified = _verify_excerpt_in_chunks(page_num, excerpt, retrieved)
+                excerpt = raw_excerpt.strip()
+                section = raw_section.strip()
+                if not excerpt or not section:
+                    continue
+                section_chunks = [
+                    c for c in retrieved
+                    if c.page_number == page_num
+                    and _normalize_for_match(c.section) == _normalize_for_match(section)
+                ]
+                is_verified = _verify_excerpt_in_chunks(page_num, excerpt, section_chunks)
                 if is_verified:
                     verified_citations.append(
                         Citation(
