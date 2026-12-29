@@ -43,3 +43,9 @@ class QAEngineTests(unittest.TestCase):
     def test_fenced_json_remains_supported(self):
         self.assertTrue(_extract_json_payload("```json\n" + json.dumps(response()) + "\n```")["found"])
 
+    def test_false_like_strings_and_non_string_answers_abstain(self):
+        for data in (response(found="false"), response(found=1), response(answer=100),
+                     response(answer={"value": 100})):
+            with self.subTest(data=data):
+                self.assertEqual(answer(data).answer, NOT_FOUND_MESSAGE)
+

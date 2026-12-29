@@ -255,8 +255,9 @@ class AnnualReportQAEngine:
         raw_response = self.provider.generate_json(SYSTEM_PROMPT, user_prompt)
         payload = _extract_json_payload(raw_response)
 
-        found = bool(payload.get("found", False))
-        answer = str(payload.get("answer", "")).strip()
+        found = payload.get("found") is True
+        raw_answer = payload.get("answer")
+        answer = raw_answer.strip() if isinstance(raw_answer, str) else ""
         raw_citations = payload.get("citations", [])
 
         if not found or not answer or NOT_FOUND_MESSAGE.lower() in answer.lower():
