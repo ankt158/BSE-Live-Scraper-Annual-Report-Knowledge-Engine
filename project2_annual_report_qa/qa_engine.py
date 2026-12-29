@@ -170,13 +170,15 @@ def _extract_json_payload(raw_text: str) -> dict:
         cleaned = re.sub(r"\s*```$", "", cleaned)
 
     try:
-        return json.loads(cleaned, strict=False)
+        parsed = json.loads(cleaned, strict=False)
+        return parsed if isinstance(parsed, dict) else {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
     except json.JSONDecodeError:
         match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if not match:
             return {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
         try:
-            return json.loads(match.group(0), strict=False)
+            parsed = json.loads(match.group(0), strict=False)
+            return parsed if isinstance(parsed, dict) else {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
         except json.JSONDecodeError:
             return {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
 

@@ -1,0 +1,45 @@
+import json
+import unittest
+
+from project2_annual_report_qa.chunker import DocumentChunk
+from project2_annual_report_qa.llm_provider import LLMProvider
+from project2_annual_report_qa.qa_engine import (
+    AnnualReportQAEngine, NOT_FOUND_MESSAGE, _extract_json_payload,
+)
+
+class StaticProvider(LLMProvider):
+    provider_name = "test"
+    model_name = "static"
+    def __init__(self, response):
+        self.response = response
+    def generate_json(self, system_prompt, user_prompt):
+        return self.response
+
+CHUNK = DocumentChunk("c1", 4, "Consolidated statement", "table",
+                      "| Revenue | 100 | -20 |\n| Profit | 10 | 5 |")
+
+def response(**overrides):
+    data = {"found": True, "answer": "Revenue was 100.",
+            "citations": [{"page_number": 4, "section": CHUNK.section,
+                           "excerpt": "| Revenue | 100 | -20 |"}]}
+    data.update(overrides)
+    return data
+
+def answer(data):
+    raw = data if isinstance(data, str) else json.dumps(data)
+    return AnnualReportQAEngine([CHUNK], StaticProvider(raw)).answer_question("Revenue")
+
+class QAEngineTests(unittest.TestCase):
+    def test_valid_response(self):
+        result = answer(response())
+        self.assertEqual(result.answer, "Revenue was 100.")
+        self.assertEqual(result.citations[0].page_number, 4)
+
+    def test_non_object_json_abstains(self):
+        for raw in ("null", "[]", "42", "true", '"text"'):
+            with self.subTest(raw=raw):
+                self.assertEqual(answer(raw).answer, NOT_FOUND_MESSAGE)
+
+    def test_fenced_json_remains_supported(self):
+        self.assertTrue(_extract_json_payload("```json\n" + json.dumps(response()) + "\n```")["found"])
+
