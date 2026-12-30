@@ -85,7 +85,7 @@ def _tokenize(text: str) -> list[str]:
 
 def _numeric_tokens(text: str) -> set[str]:
     normalized_nums = re.sub(r"(?<=\d),(?=\d)", "", text)
-    return set(re.findall(r"\d+(?:\.\d+)?", normalized_nums))
+    return set(re.findall(r"[+-]?\d+(?:\.\d+)?", normalized_nums))
 
 
 class BM25ChunkRetriever:
@@ -170,13 +170,15 @@ def _extract_json_payload(raw_text: str) -> dict:
         cleaned = re.sub(r"\s*```$", "", cleaned)
 
     try:
-        return json.loads(cleaned, strict=False)
+        parsed = json.loads(cleaned, strict=False)
+        return parsed if isinstance(parsed, dict) else {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
     except json.JSONDecodeError:
         match = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if not match:
             return {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
         try:
-            return json.loads(match.group(0), strict=False)
+            parsed = json.loads(match.group(0), strict=False)
+            return parsed if isinstance(parsed, dict) else {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
         except json.JSONDecodeError:
             return {"found": False, "answer": NOT_FOUND_MESSAGE, "citations": []}
 
@@ -196,23 +198,14 @@ def _verify_excerpt_in_chunks(
     if not page_chunks:
         return False
 
-    excerpt_nums = _numeric_tokens(excerpt)
-
+    # Ignore formatting-only whitespace around Markdown separators. Do not
+    # accept bags of overlapping words: order and signs carry financial meaning.
+    compact_excerpt = re.sub(r"\s*\|\s*", "|", norm_excerpt)
     for chunk in page_chunks:
         norm_chunk = _normalize_for_match(chunk.content)
-        if norm_excerpt in norm_chunk:
+        compact_chunk = re.sub(r"\s*\|\s*", "|", norm_chunk)
+        if compact_excerpt in compact_chunk:
             return True
-
-        # Allow minor whitespace/pipe variations in table excerpts, while keeping all figures exact
-        if excerpt_nums and not excerpt_nums.issubset(_numeric_tokens(chunk.content)):
-            continue
-        excerpt_tokens = set(_tokenize(excerpt))
-        if excerpt_tokens:
-            chunk_tokens = set(_tokenize(chunk.content))
-            overlap = len(excerpt_tokens & chunk_tokens) / len(excerpt_tokens)
-            if overlap >= 0.8:
-                return True
-
     return False
 
 
@@ -253,8 +246,9 @@ class AnnualReportQAEngine:
         raw_response = self.provider.generate_json(SYSTEM_PROMPT, user_prompt)
         payload = _extract_json_payload(raw_response)
 
-        found = bool(payload.get("found", False))
-        answer = str(payload.get("answer", "")).strip()
+        found = payload.get("found") is True
+        raw_answer = payload.get("answer")
+        answer = raw_answer.strip() if isinstance(raw_answer, str) else ""
         raw_citations = payload.get("citations", [])
 
         if not found or not answer or NOT_FOUND_MESSAGE.lower() in answer.lower():
@@ -273,20 +267,27 @@ class AnnualReportQAEngine:
             for item in raw_citations:
                 if not isinstance(item, dict):
                     continue
-                try:
-                    page_num = int(item.get("page_number"))
-                except (TypeError, ValueError):
+                page_num = item.get("page_number")
+                if type(page_num) is not int or page_num < 1:
                     continue
 
                 if page_num not in retrieved_pages:
                     continue
 
-                excerpt = str(item.get("excerpt", "")).strip()
-                section = str(item.get("section", "")).strip() or "Unknown Section"
-                if not excerpt:
+                raw_excerpt = item.get("excerpt")
+                raw_section = item.get("section")
+                if not isinstance(raw_excerpt, str) or not isinstance(raw_section, str):
                     continue
-
-                is_verified = _verify_excerpt_in_chunks(page_num, excerpt, retrieved)
+                excerpt = raw_excerpt.strip()
+                section = raw_section.strip()
+                if not excerpt or not section:
+                    continue
+                section_chunks = [
+                    c for c in retrieved
+                    if c.page_number == page_num
+                    and _normalize_for_match(c.section) == _normalize_for_match(section)
+                ]
+                is_verified = _verify_excerpt_in_chunks(page_num, excerpt, section_chunks)
                 if is_verified:
                     verified_citations.append(
                         Citation(
@@ -298,7 +299,8 @@ class AnnualReportQAEngine:
                     )
 
         # Enforce strict audit trail: refuse if no citation can be verified in context
-        if not verified_citations:
+        cited_figures = set().union(*(_numeric_tokens(c.excerpt) for c in verified_citations))
+        if not verified_citations or not _numeric_tokens(answer).issubset(cited_figures):
             return QAResponse(
                 question=question,
                 answer=NOT_FOUND_MESSAGE,
